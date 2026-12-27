@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>墨页 · 手写报告</title><link rel="stylesheet" href="app.css"><script src="app.js" defer></script><script src="form.js" defer></script></head>
+<body>
+<header><div class="logo"><i data-icon="pen"></i></div><b class="brand">墨页</b><span class="divider"></span><span id="filename">未命名文档</span>
+<div class="spacer"></div><button id="import" title="导入 Word、Markdown 或文本"><i data-icon="upload"></i>导入文档</button>
+<button id="png" disabled>PNG</button><button class="primary" id="pdf" disabled><i data-icon="download"></i>导出 PDF</button></header>
+<main>
+<aside>
+<nav><button class="selected" data-tab="content"><i data-icon="edit"></i>正文</button><button data-tab="layout"><i data-icon="sliders"></i>版式</button><button data-tab="plot"><i data-icon="chart"></i>数据计算</button><button data-tab="pdfPane">PDF 填写</button></nav>
+<div class="panel active" id="content">
+<div class="toolbar"><button data-insert="title" title="主标题">H1</button><button data-insert="section" title="小标题">H2</button><button data-insert="math" title="插入公式">∑</button><button data-insert="table" title="表格"><i data-icon="table"></i></button><button id="pic" title="插入图片"><i data-icon="image"></i></button><button data-insert="break" title="分页"><i data-icon="break"></i></button><div class="spacer"></div><button id="help" title="输入说明"><i data-icon="help"></i></button></div>
+<textarea id="text" aria-label="报告正文" spellcheck="false" placeholder="在这里输入报告内容，也可以导入 Word 文件"></textarea>
+<div class="row meta"><span id="count"></span><div class="spacer"></div><button class="link" id="saveText">保存正文</button><button class="link" id="reset">载入示例</button></div>
+</div>
+<div class="panel" id="layout">
+<h3>纸张</h3>
+<div class="papers"><button data-paper="white" class="chosen"><span></span>白纸</button><button data-paper="ruled"><span></span>横线</button><button data-paper="grid"><span></span>方格</button><button data-paper="custom"><span>＋</span>底图</button></div>
+<small id="bgname">底图支持竖版 A4 比例的 PNG 或 JPEG</small>
+<h3>字号与间距 <small>单位为像素</small></h3>
+<div class="three">
+<label>正文<input id="size" type="number" min="12" max="100" value="34"></label>
+<label>主标题<input id="title" type="number" placeholder="自动" min="8" max="180"></label>
+<label>小标题<input id="section" type="number" placeholder="自动" min="8" max="180"></label>
+<label>字间距<input id="gap" type="number" min="0" max="60" value="3"></label>
+<label>行间距<input id="leading" type="number" min="0" max="120" value="16"></label>
+<label>页边距<input id="margin" type="number" min="0" max="490" value="82"></label>
+</div>
+<div class="row paired"><label><input type="checkbox" id="natural" checked>自然书写</label><label><input type="checkbox" id="footer" checked>页码</label><label>种子 <input type="number" id="seed" min="0" max="999999" value="1"></label></div>
+<h3>模板定位</h3>
+<label><input type="checkbox" id="usebox">指定正文区域</label>
+<div id="box" hidden><div class="four"><label>左<input id="left" type="number" value="104"></label><label>上<input id="top" type="number" value="220"></label><label>右<input id="right" type="number" value="1136"></label><label>下<input id="bottom" type="number" value="1664"></label></div></div>
+<p>纸张为 1240 × 1754，左上角为原点。页眉每页重复，请将字段放在正文区域外。</p>
+<div id="fields"></div><button id="add">＋ 添加页眉字段</button>
+<div class="row paired"><button id="loadLayout">导入模板</button><button id="saveLayout">保存模板</button></div>
+</div>
+<div class="panel" id="plot">
+<details id="calcPanel"><summary>测量与不确定度</summary><p>第一列为序号，其余列为重复测量，列名用单个字母。输入量相互独立，误差限采用矩形分布。单位由你指定，不自动换算。</p>
+<label>计算式 f<input id="expr" type="text" value="1/x+1/y" placeholder="如 L*W"></label>
+<div class="three"><label>误差限<input id="limits" type="text" value="0.1,0.1"></label><label>列单位<input id="units" type="text" value="m,m"></label><label>结果单位<input id="outunit" type="text" value="1/m"></label></div>
+<small>按列顺序用英文逗号分隔。支持 + − * / ^ 和括号。</small>
+<div class="row paired"><button id="loadCalc">载入计算示例</button><button id="insertCalc">插入计算段</button></div>
+<output id="calcOutput"></output></details>
+<h3>实验数据 <button id="loadCsv">导入 CSV</button></h3>
+<p>第一列为横坐标，后面每列绘制一条曲线，最多 4 条。第一行填写名称或单位，其余行填写数字。</p>
+<textarea id="csv" aria-label="曲线数据" spellcheck="false"></textarea>
+<button id="insertPlot"><i data-icon="chart"></i>在正文插入曲线</button>
+<p>@plot data.csv 与计算段共用一组数据。手动输入的表格和结论不会随之更新。</p>
+</div>
+<div class="panel" id="pdfPane">
+<h3>PDF 模板填充</h3>
+<div class="row"><button id="openPdf" class="primary">导入 PDF</button><button id="tryForm">试用申请表</button></div>
+<p id="formTip">支持未签署的固定版式 PDF。导入后在右侧拖出书写区域，移动区域或拖右下角调整大小。</p>
+<div id="formTools" hidden>
+<div class="row paired"><button id="loadBoxes">导入模板</button><button id="saveBoxes">保存模板</button></div>
+<small>模板保存区域、样式和对应列名，不含 PDF 或填写数据。</small>
+<details id="batchPanel">
+<summary>批量填写 · CSV / Excel</summary>
+<p>第一行放列名，每行生成一份 PDF。区域名与列名相同时自动匹配。最多 100 份，Excel 读取首张表。</p>
+<div class="row"><button id="openTable">导入表格</button><button id="tryBatch">试用三条数据</button></div>
+<div id="batchData" hidden>
+<div class="row paired"><span id="tableName"></span><button id="clearTable" class="link">退出批量</button></div>
+<label>预览数据<select id="batchRow"></select></label>
+<div id="mapping"></div>
+<small>未匹配的区域默认留空。选「固定文字」可在下方编辑。用「生成预览」查看当前行。</small>
+<button class="primary" id="makeZip">批量生成</button>
+<button id="getZip" hidden>保存 ZIP</button>
+</div></details>
+<h3>书写区域 <button id="editBoxes">返回框选</button></h3>
+<div id="fieldList"></div>
+<div id="fieldEditor" hidden>
+<div class="row paired"><input aria-label="区域名" id="boxName" maxlength="36" placeholder="区域名称"><button id="removeBox">删除区域</button></div>
+<textarea id="boxText" aria-label="填写文字" placeholder="输入填写内容，支持换行"></textarea>
+<div class="three">
+<label>字号<input type="number" min="8" max="180" id="boxSize"></label>
+<label>字间距<input type="number" min="0" max="60" id="boxGap"></label>
+<label>行间距<input type="number" min="0" max="150" id="boxLead"></label>
+</div>
+<div class="row"><select id="boxAlign" aria-label="对齐"><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select>
+<select id="boxColor" aria-label="墨色"><option value="blue">蓝黑色</option><option value="black">黑色</option><option value="navy">蓝色</option></select></div>
+<small id="boxInfo"></small></div></div></div>
+<footer><div class="row"><i data-icon="pen"></i><select id="writer" aria-label="笔迹"></select><button class="primary" id="render"><i data-icon="refresh"></i>生成预览</button></div><div id="error" role="alert" hidden></div></footer>
+</aside>
+<section><div class="tools row"><strong>页面预览</strong><span id="status" role="status">准备中</span><div class="spacer"></div><button id="prev" title="上一页">‹</button><span id="page">1 / 1</span><button id="next" title="下一页">›</button><span class="divider"></span><button id="minus" title="缩小">−</button><button id="zoom" title="恢复适合页面">整页</button><button id="plus" title="放大">＋</button><button id="fit" title="适合宽度"><i data-icon="fit"></i></button></div>
+<div class="stage" id="stage"><div id="paper"><img alt="手写报告页面" hidden id="preview"><div id="boxes" hidden></div><div id="mask" hidden>正在生成手写页面…</div></div></div>
+</section></main>
+<dialog id="guide"><h2>正文格式</h2><p>支持 .docx、.md 和 UTF-8 文本。Word 中的标题、正文、普通表格、嵌入图片和基础公式会转成可编辑文本。请先拆开合并单元格。</p><pre># 主标题
+## 小标题
+@center 居中
+@right 右对齐
+正文中的 $x_i$ 和公式
+$$y=ax+b$$
+| x | y |
+| 1 | 2 |
+@plot data.csv
+@measure table
+@measure direct
+@measure result
+{{x.mean}} {{f.result}}
+---
+新的一页</pre><p>保存正文仅保存 Markdown 文字，图片和 CSV 请单独保留。按 ⌘ / Ctrl + Enter 生成预览。</p><button id="close" class="primary">知道了</button></dialog>
+<input type="file" id="picker" hidden>
+</body></html>
